@@ -1,0 +1,63 @@
+{
+  "expo": {
+    "name": "Aimzo",
+    "slug": "aimzo",
+    "owner": "phoniex-003s-team",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "automatic",
+    "scheme": "aimzo",
+    "splash": {
+      "image": "./assets/splash.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#1b1f4b"
+    },
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.aimzo.app",
+      "infoPlist": {
+        "NSPhotoLibraryUsageDescription": "Aimzo uses your photo library only if you choose a profile picture.",
+        "NSUserNotificationsUsageDescription": "Aimzo sends timer-complete, scheduled-block and night-review reminders."
+      }
+    },
+    "android": {
+      "package": "com.aimzo.app",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#1b1f4b"
+      },
+      "permissions": [
+        "android.permission.POST_NOTIFICATIONS",
+        "android.permission.VIBRATE",
+        "android.permission.READ_MEDIA_IMAGES",
+        "android.permission.SCHEDULE_EXACT_ALARM",
+        "android.permission.USE_EXACT_ALARM",
+        "android.permission.FOREGROUND_SERVICE"
+      ],
+      "intentFilters": []
+    },
+    "plugins": [
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/icon.png",
+          "color": "#1b1f4b"
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Aimzo uses your photo library only if you choose a profile picture."
+        }
+      ],
+      "expo-secure-store",
+      "expo-av"
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "REPLACE_WITH_YOUR_EAS_PROJECT_ID"
+      }
+    }
+  }
+}
