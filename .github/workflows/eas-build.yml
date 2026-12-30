@@ -37,7 +37,7 @@ jobs:
 
       - name: Link EAS project (first run creates it and fills projectId)
         run: |
-          if grep -q "REPLACE_WITH_YOUR_EAS_PROJECT_ID" app.json; then
+          if ! grep -q '"projectId": "' app.json; then
             eas init --non-interactive --force || eas init --non-interactive
           fi
 
