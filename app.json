@@ -52,7 +52,8 @@
         }
       ],
       "expo-secure-store",
-      "expo-av"
+      "expo-av",
+      "expo-asset"
     ],
     "extra": {}
   }
