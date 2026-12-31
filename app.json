@@ -3,7 +3,7 @@
     "name": "Aimzo",
     "slug": "aimzo",
     "owner": "phoniex-003s-team",
-    "version": "1.0.0",
+    "version": "1.0.4",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
@@ -11,7 +11,7 @@
     "splash": {
       "image": "./assets/splash.png",
       "resizeMode": "contain",
-      "backgroundColor": "#1b1f4b"
+      "backgroundColor": "#0E140D"
     },
     "ios": {
       "supportsTablet": true,
@@ -25,7 +25,7 @@
       "package": "com.aimzo.app",
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
-        "backgroundColor": "#1b1f4b"
+        "backgroundColor": "#0E140D"
       },
       "permissions": [
         "android.permission.POST_NOTIFICATIONS",
@@ -33,16 +33,26 @@
         "android.permission.READ_MEDIA_IMAGES",
         "android.permission.SCHEDULE_EXACT_ALARM",
         "android.permission.USE_EXACT_ALARM",
-        "android.permission.FOREGROUND_SERVICE"
+        "android.permission.FOREGROUND_SERVICE",
+        "android.permission.PACKAGE_USAGE_STATS",
+        "android.permission.SYSTEM_ALERT_WINDOW",
+        "android.permission.ACCESS_NOTIFICATION_POLICY",
+        "android.permission.FOREGROUND_SERVICE_SPECIAL_USE",
+        "android.permission.RECEIVE_BOOT_COMPLETED"
       ],
-      "intentFilters": []
+      "intentFilters": [],
+      "versionCode": 4
     },
     "plugins": [
       [
         "expo-notifications",
         {
           "icon": "./assets/icon.png",
-          "color": "#1b1f4b"
+          "color": "#4A7A3A",
+          "sounds": [
+            "./assets/alarm.wav"
+          ],
+          "mode": "production"
         }
       ],
       [
@@ -54,8 +64,25 @@
       "expo-secure-store",
       "expo-av",
       "expo-asset",
-["expo-build-properties",{"android":{"kotlinVersion":"1.9.25"}}]
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "kotlinVersion": "1.9.25"
+          }
+        }
+      ],
+      "./plugins/withAimzoBlocker"
     ],
-    "extra": {}
+    "extra": {
+      "eas": {
+        "projectId": "d032b789-913e-4a08-9e53-9b2d232fbb24"
+      },
+      "googleAuth": {
+        "androidClientId": "173343489130-sf47g893gucgvuboepulnbn91366smpu.apps.googleusercontent.com",
+        "webClientId": "173343489130-adks77e01rqk1bl8iuacgh4v84k5kcg8.apps.googleusercontent.com",
+        "iosClientId": ""
+      }
+    }
   }
 }
