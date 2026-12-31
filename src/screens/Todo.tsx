@@ -1,13 +1,13 @@
 import React, { useState } from 'react';
 import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
-import { useStore } from '../store';
+import { taskXp, useStore } from '../store';
 import { getTheme } from '../theme';
 import { addDays, Priority, Repeat, Todo as TodoT, todayKey, uid } from '../types';
 import { cleanText } from '../security';
-import { Card, Chip, H, Muted, Ring, styles } from '../components';
+import { Card, Chip, H, Muted, Ring, StrikeText, TaskCheck, styles } from '../components';
 
 const CATEGORIES = ['General', 'Work', 'Study', 'Health', 'Personal'];
-export default function Todo() {
+export default function Todo({ go }: { go?: (page: string) => void }) {
   const { data, update, showToast } = useStore();
   const t = getTheme(data.settings);
   const today = todayKey();
@@ -17,6 +17,9 @@ export default function Todo() {
   const [category, setCategory] = useState('General'); const [repeat, setRepeat] = useState<Repeat>('none');
   const [showDone, setShowDone] = useState(false);
   const [lastDeleted, setLastDeleted] = useState<TodoT | null>(null);
+  const [expanded, setExpanded] = useState<string | null>(null);
+  const [subTitle, setSubTitle] = useState('');
+  const [completing, setCompleting] = useState<string | null>(null);
 
   const add = () => {
     const clean = cleanText(title, 160); if (!clean) return;
@@ -51,23 +54,52 @@ export default function Todo() {
   const renderTask = (task: TodoT) => (
     <Card key={task.id} t={t} style={{ marginBottom: 8, paddingVertical: 12 }}>
       <View style={styles.row}>
-        <Pressable onPress={() => toggle(task)} style={{
-          width: 26, height: 26, borderRadius: 13, borderWidth: 2, borderColor: t.accent,
-          backgroundColor: task.done ? t.accent : 'transparent', alignItems: 'center', justifyContent: 'center',
-        }}>{task.done && <Text style={{ color: '#fff', fontWeight: '800' }}>✓</Text>}</Pressable>
-        <View style={{ flex: 1 }}>
-          <Text style={{ color: t.text, textDecorationLine: task.done ? 'line-through' : 'none' }}>
+        <TaskCheck t={t} done={task.done} xp={taskXp(task)}
+          onStart={() => setCompleting(task.id)}
+          onToggle={() => { setCompleting(null); toggle(task); }} />
+        <Pressable style={{ flex: 1 }} onPress={() => setExpanded(expanded === task.id ? null : task.id)}>
+          <StrikeText t={t} active={completing === task.id} done={task.done}>
             {task.starred ? '⭐ ' : ''}{task.title}
-          </Text>
-          <Muted t={t} size={11}>{flag(task.priority)} {task.category}{task.due ? ` · ${task.due}` : ''}{task.repeat !== 'none' ? ` · repeats ${task.repeat}` : ''}</Muted>
-        </View>
-        <Pressable onPress={() => remove(task)}><Text style={{ color: t.danger }}>🗑</Text></Pressable>
+          </StrikeText>
+          <Muted t={t} size={11}>{flag(task.priority)} {task.category}{task.due ? ` · ${task.due}` : ''}{task.repeat !== 'none' ? ` · repeats ${task.repeat}` : ''}{task.subtasks.length ? ` · ${task.subtasks.filter((x) => x.done).length}/${task.subtasks.length} steps` : ''} {expanded === task.id ? '▾' : '▸'}</Muted>
+        </Pressable>
+        <Pressable onPress={() => remove(task)} hitSlop={8}><Text style={{ color: t.danger }}>🗑</Text></Pressable>
       </View>
+      {expanded === task.id && (
+        <View style={{ marginTop: 10, gap: 8 }}>
+          <View style={styles.row}>
+            <Chip t={t} label={task.starred ? '⭐ Starred' : '☆ Star'} active={task.starred}
+              onPress={() => update((d) => ({ ...d, todos: d.todos.map((x) => x.id === task.id ? { ...x, starred: !x.starred } : x) }))} />
+            <Chip t={t} label="▶ Focus" active onPress={() => go && go('timer')} />
+          </View>
+          {task.subtasks.map((sub) => (
+            <View key={sub.id} style={styles.row}>
+              <TaskCheck t={t} done={sub.done} xp={3} size={22}
+                onStart={() => setCompleting(sub.id)}
+                onToggle={() => {
+                  setCompleting(null);
+                  update((d) => ({ ...d, todos: d.todos.map((x) => x.id === task.id ? { ...x, subtasks: x.subtasks.map((y) => y.id === sub.id ? { ...y, done: !y.done } : y) } : x) }));
+                }} />
+              <View style={{ flex: 1 }}>
+                <StrikeText t={t} active={completing === sub.id} done={sub.done}>{sub.title}</StrikeText>
+              </View>
+            </View>
+          ))}
+          <TextInput style={[styles.input, { backgroundColor: t.surface2, color: t.text, borderColor: t.border }]}
+            placeholder="Add a step and press enter" placeholderTextColor={t.muted}
+            value={subTitle} onChangeText={setSubTitle} maxLength={120}
+            onSubmitEditing={() => {
+              const c = cleanText(subTitle, 120); if (!c) return;
+              update((d) => ({ ...d, todos: d.todos.map((x) => x.id === task.id ? { ...x, subtasks: [...x.subtasks, { id: uid(), title: c, done: false }] } : x) }));
+              setSubTitle('');
+            }} />
+        </View>
+      )}
     </Card>
   );
 
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: t.bg }} contentContainerStyle={styles.screen}>
+    <ScrollView style={{ flex: 1, backgroundColor: t.bg }} contentContainerStyle={styles.screen} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
       <View style={[styles.row, { justifyContent: 'space-between' }]}>
         <H t={t} size={24}>To-do</H>
         <Ring size={56} pct={pct} color={t.success} track={t.surface2}>

@@ -4,7 +4,7 @@ import { useStore } from '../store';
 import { getTheme } from '../theme';
 import { NoteItem, uid } from '../types';
 import { cleanText } from '../security';
-import { Card, Chip, H, Muted, styles } from '../components';
+import { Card, Chip, H, Muted, PrimaryBtn, styles } from '../components';
 
 const COLORS = ['#282e5c', '#3d2c5c', '#1f4d3a', '#5c3a1f', '#5c1f2e', '#1f3a5c'];
 export default function Notes() {
@@ -14,6 +14,7 @@ export default function Notes() {
   const [sort, setSort] = useState<'pinned' | 'recent' | 'title'>('pinned');
   const [editing, setEditing] = useState<NoteItem | null>(null);
   const [deleted, setDeleted] = useState<NoteItem | null>(null);
+  const [tagFilter, setTagFilter] = useState<string | null>(null);
 
   const save = (note: NoteItem) => update((d) => ({
     ...d, notes: d.notes.some((n) => n.id === note.id)
@@ -24,8 +25,10 @@ export default function Notes() {
     id: uid(), title: '', body: '', kind, items: [], pinned: false,
     color: COLORS[0], tags: [], createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(),
   });
+  const allTags = Array.from(new Set(data.notes.flatMap((n) => n.tags)));
   let notes = data.notes.filter((n) =>
-    (n.title + n.body + n.tags.join(' ')).toLowerCase().includes(query.toLowerCase()));
+    (n.title + n.body + n.tags.join(' ')).toLowerCase().includes(query.toLowerCase())
+    && (!tagFilter || n.tags.includes(tagFilter)));
   notes = [...notes].sort((a, b) =>
     sort === 'title' ? a.title.localeCompare(b.title)
     : sort === 'recent' ? b.updatedAt.localeCompare(a.updatedAt)
@@ -36,10 +39,17 @@ export default function Notes() {
     const n = editing;
     const set = (patch: Partial<NoteItem>) => { const next = { ...n, ...patch }; setEditing(next); save(next); };
     return (
-      <ScrollView style={{ flex: 1, backgroundColor: t.bg }} contentContainerStyle={styles.screen}>
+      <ScrollView style={{ flex: 1, backgroundColor: t.bg }} contentContainerStyle={styles.screen} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
         <View style={[styles.row, { justifyContent: 'space-between' }]}>
           <Pressable onPress={() => setEditing(null)}><Text style={{ color: t.accent, fontWeight: '700' }}>← Notes</Text></Pressable>
-          <Muted t={t}>{words(n)} words · auto-saved</Muted>
+          <Muted t={t}>{words(n)} words</Muted>
+          <Pressable onPress={() => { save(n); setEditing(null); showToast('Note saved'); }}
+            style={({ pressed }) => ({
+              backgroundColor: t.accent, borderRadius: 999,
+              paddingHorizontal: 18, paddingVertical: 8, opacity: pressed ? 0.85 : 1,
+            })}>
+            <Text style={{ color: t.dark ? '#111113' : '#fff', fontWeight: '800' }}>Save</Text>
+          </Pressable>
         </View>
         <TextInput style={[styles.input, { backgroundColor: t.surface, color: t.text, borderColor: t.border, fontSize: 18, fontWeight: '700' }]}
           placeholder="Title" placeholderTextColor={t.muted} value={n.title} maxLength={120}
@@ -73,12 +83,14 @@ export default function Notes() {
         <TextInput style={[styles.input, { backgroundColor: t.surface, color: t.text, borderColor: t.border }]}
           placeholder="Tags, comma separated" placeholderTextColor={t.muted} value={n.tags.join(', ')}
           onChangeText={(v) => set({ tags: v.split(',').map((x) => cleanText(x, 24)).filter(Boolean).slice(0, 6) })} />
+        <PrimaryBtn t={t} label="Save note"
+          onPress={() => { save(n); setEditing(null); showToast('Note saved'); }} />
       </ScrollView>
     );
   }
 
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: t.bg }} contentContainerStyle={styles.screen}>
+    <ScrollView style={{ flex: 1, backgroundColor: t.bg }} contentContainerStyle={styles.screen} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
       <View style={[styles.row, { justifyContent: 'space-between' }]}>
         <H t={t} size={24}>Notes</H>
         <View style={styles.row}>
@@ -89,9 +101,13 @@ export default function Notes() {
       </View>
       <TextInput style={[styles.input, { backgroundColor: t.surface, color: t.text, borderColor: t.border }]}
         placeholder="Search notes…" placeholderTextColor={t.muted} value={query} onChangeText={setQuery} />
-      <View style={styles.row}>
+      <View style={[styles.row, { flexWrap: 'wrap' }]}>
         {(['pinned', 'recent', 'title'] as const).map((srt) =>
           <Chip key={srt} t={t} label={srt} active={sort === srt} onPress={() => setSort(srt)} />)}
+        {allTags.map((tag) => (
+          <Chip key={tag} t={t} label={`#${tag}`} active={tagFilter === tag}
+            onPress={() => setTagFilter(tagFilter === tag ? null : tag)} />
+        ))}
       </View>
       {deleted && (
         <Pressable onPress={() => { save(deleted); setDeleted(null); }}>
