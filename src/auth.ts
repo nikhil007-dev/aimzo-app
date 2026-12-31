@@ -10,7 +10,7 @@ import { getSupabase, supabaseEnabled } from './supabase';
  *   random session token in SecureStore, per-user data isolation on device.
  * Either way: no plaintext passwords, no secrets in code.
  */
-interface LocalUser { id: string; name: string; email: string; salt: string; hash: string; picture?: string; }
+interface LocalUser { id: string; name: string; email: string; salt: string; hash: string; picture?: string; provider?: 'local' | 'google'; }
 const REGISTRY = 'aimzo.users.v1';
 const SESSION = 'aimzo.session.v1';
 
@@ -95,3 +95,30 @@ export async function deleteLocalAccount(id: string) {
   await saveUsers(users); await secureDelete(SESSION);
 }
 export { supabaseEnabled };
+
+/**
+ * Sign in (or create) the Aimzo profile for a Google identity. The
+ * account and its data live on this device, separated per Google
+ * account id, until a backend is connected for cross-device sync.
+ */
+export async function loginWithGoogleIdentity(id: {
+  sub: string; name: string; email: string; picture?: string;
+}): Promise<Profile> {
+  const userId = `google:${id.sub}`;
+  const users = await loadUsers();
+  let user = users.find((u) => u.id === userId);
+  if (!user) {
+    user = {
+      id: userId, name: cleanText(id.name, 60), email: id.email.toLowerCase(),
+      salt: '', hash: '', picture: id.picture, provider: 'google',
+    };
+    users.push(user);
+  } else {
+    user.name = cleanText(id.name, 60) || user.name;
+    user.email = id.email.toLowerCase();
+    if (id.picture && !user.picture?.startsWith('file:')) user.picture = id.picture;
+  }
+  await saveUsers(users);
+  await secureSet(SESSION, JSON.stringify({ userId, token: await makeToken() }));
+  return toProfile(user);
+}

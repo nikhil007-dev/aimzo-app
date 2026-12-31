@@ -34,7 +34,10 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   async function load(userId: string) {
     try {
       const raw = await AsyncStorage.getItem(keyFor(userId));
-      setData(raw ? { ...emptyData(), ...JSON.parse(raw) } : emptyData());
+      if (!raw) { setData(emptyData()); return; }
+      const parsed = JSON.parse(raw);
+      setData({ ...emptyData(), ...parsed,
+        settings: { ...emptyData().settings, ...(parsed.settings || {}) } });
     } catch { setData(emptyData()); }
   }
   const setProfile = (p: Profile | null) => {
@@ -76,21 +79,61 @@ export function streak(d: UserData): number {
   while (dayStats(d, todayKey(cur)).score > 0) { n++; cur.setDate(cur.getDate() - 1); if (n > 3650) break; }
   return n;
 }
-export function totalXP(d: UserData): number {
-  let xp = 0;
-  for (const t of d.todos) if (t.done) xp += t.priority === 'high' ? 30 : t.priority === 'medium' ? 20 : 10;
-  xp += d.sessions.reduce((a, s) => a + s.minutes, 0); // +1 XP per focus minute
-  xp += d.urges.filter((u) => u.result === 'won').length * 40;
-  xp += d.reviews.length * 20;
-  xp += d.locks.filter((l) => !l.brokeEarly && l.endedAt).length * 25;
-  xp += d.goals.filter((g) => g.done).length * 50;
-  const activeDays = new Set([...d.sessions.map((s) => s.endedAt.slice(0, 10)),
-    ...d.todos.filter((t) => t.doneAt).map((t) => t.doneAt!.slice(0, 10))]).size;
-  xp += activeDays * 10;
-  xp += d.claimedChallenges.length * 30;
-  return xp;
+export const taskXp = (t: { priority: string; starred: boolean }) =>
+  Math.min(30, (t.priority === 'high' ? 30 : t.priority === 'medium' ? 20 : t.priority === 'low' ? 15 : 10)
+    + (t.starred ? 5 : 0));
+
+/** Challenge claims are stored as "questKey:periodKey:xp" (older flat ids = 30 XP). */
+export const claimXp = (id: string) => {
+  const parts = id.split(':');
+  const n = parts.length >= 3 ? Number(parts[parts.length - 1]) : NaN;
+  return Number.isFinite(n) && n > 0 ? n : 30;
+};
+
+export function xpBreakdown(d: UserData): { label: string; xp: number }[] {
+  const done = d.todos.filter((t) => t.done);
+  const focusMinutes = d.sessions.reduce((a, x) => a + x.minutes, 0);
+  const activeDays = new Set([...d.sessions.map((x) => x.endedAt.slice(0, 10)),
+    ...done.filter((t) => t.doneAt).map((t) => t.doneAt!.slice(0, 10))]).size;
+  return [
+    { label: 'Tasks completed', xp: done.reduce((a, t) => a + taskXp(t), 0) },
+    { label: 'Task steps', xp: d.todos.reduce((a, t) => a + t.subtasks.filter((x) => x.done).length, 0) * 3 },
+    { label: 'Focus minutes', xp: focusMinutes },
+    { label: 'Focus sessions', xp: d.sessions.length * 5 },
+    { label: 'Urges beaten', xp: d.urges.filter((u) => u.result === 'won').length * 40 },
+    { label: 'Night reviews', xp: d.reviews.length * 20 },
+    { label: 'Lock blocks completed', xp: d.locks.filter((l) => !l.brokeEarly && l.endedAt).length * 25 },
+    { label: 'Weekly / monthly goals', xp: d.goals.filter((g) => g.done).length * 50 },
+    { label: 'Active days', xp: activeDays * 10 },
+    { label: 'Challenge rewards claimed', xp: d.claimedChallenges.reduce((a, id) => a + claimXp(id), 0) },
+  ].filter((r) => r.xp > 0);
 }
-export const levelFor = (xp: number) => Math.floor(Math.sqrt(xp / 100)) + 1;
-export const xpForLevel = (level: number) => Math.pow(level - 1, 2) * 100;
+export const totalXP = (d: UserData) => xpBreakdown(d).reduce((a, r) => a + r.xp, 0);
+
+/** Level curve from the design: level L -> L+1 costs 100 + (L-1) x 50 XP. */
+export function levelInfo(xp: number) {
+  let level = 1, into = xp, need = 100;
+  while (into >= need) { into -= need; level += 1; need = 100 + (level - 1) * 50; }
+  return { level, xpIntoLevel: into, xpForNextLevel: need, xpToNext: need - into };
+}
+export const levelFor = (xp: number) => levelInfo(xp).level;
+export const xpForLevel = (level: number) => {
+  let sum = 0; for (let l = 1; l < level; l++) sum += 100 + (l - 1) * 50; return sum;
+};
 export const rankFor = (level: number) =>
-  level >= 30 ? 'S' : level >= 22 ? 'A' : level >= 16 ? 'B' : level >= 11 ? 'C' : level >= 6 ? 'D' : 'E';
+  level >= 55 ? 'S' : level >= 35 ? 'A' : level >= 20 ? 'B' : level >= 10 ? 'C' : level >= 5 ? 'D' : 'E';
+export const titleFor = (level: number) =>
+  level >= 55 ? 'Master of focus' : level >= 35 ? 'Deep focus' : level >= 20 ? 'Focused'
+  : level >= 10 ? 'Consistent' : level >= 5 ? 'Building momentum' : 'Getting started';
+export const RANKS = [
+  { rank: 'E', level: 1 }, { rank: 'D', level: 5 }, { rank: 'C', level: 10 },
+  { rank: 'B', level: 20 }, { rank: 'A', level: 35 }, { rank: 'S', level: 55 },
+];
+
+/** Monday-start week key (design's weekly period). */
+export function weekStartKey(day: string): string {
+  const d = new Date(day + 'T12:00:00');
+  const shift = (d.getDay() + 6) % 7; // Mon = 0
+  d.setDate(d.getDate() - shift);
+  return todayKey(d);
+}
