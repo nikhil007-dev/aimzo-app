@@ -36,14 +36,14 @@ export interface UserData {
   goals: PeriodGoal[]; reviews: NightReview[]; lockApps: string[]; lockPackages: string[];
   activeLock: ActiveLock | null;
   settings: Settings; claimedChallenges: string[]; spentStatPoints: Record<string, number>;
-  onboarded: boolean;
+  onboarded: boolean; introSeen: boolean;
 }
 export interface Profile { id: string; name: string; email: string; picture?: string; }
 export const emptyData = (): UserData => ({
   why: '', todos: [], notes: [], sessions: [], urges: [], locks: [], schedules: [],
   goals: [], reviews: [], lockApps: ['Instagram', 'YouTube'], lockPackages: [], activeLock: null,
   claimedChallenges: [],
-  spentStatPoints: {}, onboarded: false,
+  spentStatPoints: {}, onboarded: false, introSeen: false,
   settings: {
     theme: 'previous', font: 'default', textScale: 1, graphType: 'line',
     dailyFocusTarget: 60, defaultTimer: 25, defaultLock: 60,

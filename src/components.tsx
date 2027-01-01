@@ -9,8 +9,9 @@ const AnimatedCircle = Animated.createAnimatedComponent(Circle);
 export function FadeIn({ children, delay = 0, style }: any) {
   const v = useRef(new Animated.Value(0)).current;
   useEffect(() => {
-    const a = Animated.spring(v, {
-      toValue: 1, delay, stiffness: 170, damping: 20, mass: 0.9, useNativeDriver: true,
+    const a = Animated.timing(v, {
+      toValue: 1, delay, duration: 750,
+      easing: Easing.bezier(0.22, 1, 0.36, 1), useNativeDriver: true,
     });
     a.start();
     return () => a.stop();
