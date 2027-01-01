@@ -15,6 +15,7 @@ import Lock from './src/screens/Lock';
 import LevelUp from './src/screens/LevelUp';
 import Urge from './src/screens/Urge';
 import { HowToScreen } from './src/screens/Guide';
+import Intro, { LineIcon } from './src/screens/Intro';
 import { DataScreen, GoalsScreen, NightReviewScreen, Onboarding, ProfileScreen, SettingsScreen } from './src/screens/More';
 
 const TABS: [string, string][] = [
@@ -53,9 +54,10 @@ function TabIcon({ name, color, active }: { name: string; color: string; active:
     </Svg>
   );
 }
-const MENU: [string, string][] = [
-  ['levelup', '⭐ Level Up'], ['lock', '🔒 Lock apps'], ['review', '🌙 Night review'],
-  ['profile', '👤 Profile'], ['settings', '⚙️ Settings'], ['data', '📊 Data'], ['howto', '❓ How to use'],
+const MENU: [string, string, string][] = [
+  ['levelup', 'Level Up', 'star'], ['lock', 'Lock apps', 'lock'], ['review', 'Night review', 'moon'],
+  ['profile', 'Profile', 'profile'], ['settings', 'Settings', 'settings'], ['data', 'Data', 'data'],
+  ['howto', 'How to use', 'help'], ['intro', 'Replay intro', 'replay'],
 ];
 
 function Shell() {
@@ -64,10 +66,17 @@ function Shell() {
   const [page, setPage] = useState('home');
   const [menu, setMenu] = useState(false);
   const [launched, setLaunched] = useState(false);
+  const [showMain, setShowMain] = useState(false);
   const pageAnim = useRef(new Animated.Value(1)).current;
   const toastAnim = useRef(new Animated.Value(0)).current;
 
   useEffect(() => { ensureAlarmChannel(); }, []);
+  // Mount Home as the splash starts fading (~1.8s) so its 750ms card
+  // stagger is actually seen, instead of finishing hidden under splash.
+  useEffect(() => {
+    const id = setTimeout(() => setShowMain(true), 1800);
+    return () => clearTimeout(id);
+  }, []);
   useEffect(() => {
     if (profile && data.onboarded) {
       syncSchedules(data.schedules,
@@ -83,8 +92,8 @@ function Shell() {
   }, [profile?.id, data.onboarded, data.settings.nightReviewReminder, data.settings.notifications]);
   useEffect(() => {
     pageAnim.setValue(0);
-    Animated.spring(pageAnim, {
-      toValue: 1, stiffness: 180, damping: 22, mass: 0.9, useNativeDriver: true,
+    Animated.timing(pageAnim, {
+      toValue: 1, duration: 750, easing: Easing.bezier(0.22, 1, 0.36, 1), useNativeDriver: true,
     }).start();
   }, [page]);
   useEffect(() => {
@@ -100,12 +109,14 @@ function Shell() {
     </View>
   );
   if (!profile) return <><StatusBar style={t.dark ? 'light' : 'dark'} /><Auth /></>;
+  if (!data.introSeen) return <><StatusBar style={t.dark ? 'light' : 'dark'} /><Intro done={() => setPage('home')} /></>;
   if (!data.onboarded) return <><StatusBar style={t.dark ? 'light' : 'dark'} /><Onboarding done={() => setPage('home')} /></>;
   const go = (p: string) => { setPage(p); setMenu(false); };
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>
       {!launched && <LaunchOverlay onDone={() => setLaunched(true)} />}
       <StatusBar style={t.dark ? 'light' : 'dark'} />
+      {showMain && (<>
       <View style={{
         flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
         paddingHorizontal: 16, paddingTop: 48, paddingBottom: 8,
@@ -133,7 +144,8 @@ function Shell() {
         {page === 'profile' && <ProfileScreen go={go} />}
         {page === 'settings' && <SettingsScreen />}
         {page === 'data' && <DataScreen />}
-        {page === 'howto' && <HowToScreen />}
+        {page === 'howto' && <HowToScreen go={go} />}
+        {page === 'intro' && <Intro done={() => go('home')} />}
         {page === 'goals-week' && <GoalsScreen period="week" />}
         {page === 'goals-month' && <GoalsScreen period="month" />}
       </Animated.View>
@@ -183,15 +195,17 @@ function Shell() {
             position: 'absolute', top: 84, right: 16, backgroundColor: t.surface, borderRadius: 16,
             padding: 8, minWidth: 210, borderWidth: 1, borderColor: t.border,
           }}>
-            {MENU.map(([key, label]) => (
+            {MENU.map(([key, label, icon]) => (
               <Pressable key={key} onPress={() => go(key)}
-                style={({ pressed }) => ({ paddingVertical: 12, paddingHorizontal: 14, borderRadius: 10, backgroundColor: pressed ? t.surface2 : 'transparent' })}>
+                style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, paddingHorizontal: 14, borderRadius: 10, backgroundColor: pressed ? t.surface2 : 'transparent' })}>
+                <LineIcon name={icon} color={t.accent} size={21} />
                 <Text style={{ color: t.text, fontWeight: '600', fontSize: 15 }}>{label}</Text>
               </Pressable>
             ))}
           </View>
         </View>
       </Modal>
+      </>)}
     </View>
   );
 }
@@ -202,7 +216,7 @@ export default function App() {
 /**
  * Fluid app-open sequence: Anchor-Y logo reveal with a drawing ring,
  * staggered wordmark, tagline, then a smooth fade/scale into Home.
- * Quick by design (~1.5s) and only on cold start.
+ * Calm by design (~2.2s) and only on cold start.
  */
 function LaunchOverlay({ onDone }: { onDone: () => void }) {
   const logo = useRef(new Animated.Value(0)).current;
@@ -212,12 +226,12 @@ function LaunchOverlay({ onDone }: { onDone: () => void }) {
   useEffect(() => {
     const seq = Animated.sequence([
       Animated.parallel([
-        Animated.spring(logo, { toValue: 1, stiffness: 140, damping: 15, mass: 0.9, useNativeDriver: true }),
-        Animated.timing(ring, { toValue: 1, duration: 750, easing: Easing.bezier(0.22, 1, 0.36, 1), useNativeDriver: true }),
-        Animated.timing(word, { toValue: 1, duration: 650, delay: 260, easing: Easing.bezier(0.22, 1, 0.36, 1), useNativeDriver: true }),
+        Animated.timing(logo, { toValue: 1, duration: 950, easing: Easing.bezier(0.22, 1, 0.36, 1), useNativeDriver: true }),
+        Animated.timing(ring, { toValue: 1, duration: 1100, easing: Easing.bezier(0.22, 1, 0.36, 1), useNativeDriver: true }),
+        Animated.timing(word, { toValue: 1, duration: 900, delay: 350, easing: Easing.bezier(0.22, 1, 0.36, 1), useNativeDriver: true }),
       ]),
-      Animated.delay(420),
-      Animated.timing(out, { toValue: 1, duration: 420, easing: Easing.bezier(0.22, 1, 0.36, 1), useNativeDriver: true }),
+      Animated.delay(550),
+      Animated.timing(out, { toValue: 1, duration: 550, easing: Easing.bezier(0.22, 1, 0.36, 1), useNativeDriver: true }),
     ]);
     seq.start(({ finished }) => { if (finished) onDone(); });
     return () => seq.stop();
