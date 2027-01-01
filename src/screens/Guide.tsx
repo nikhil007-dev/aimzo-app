@@ -1735,7 +1735,7 @@ function ScoreScene({ t, step }: { t: Theme; step: number }) {
 
 const STEP_MS = 2100;
 
-export function HowToScreen() {
+export function HowToScreen({ go }: { go?: (page: string) => void }) {
   const { data } = useStore();
   const t = getTheme(data.settings);
   const [guide, setGuide] = useState<Guide | null>(null);
@@ -1794,6 +1794,18 @@ export function HowToScreen() {
               Tap a feature to watch it act itself out, step by step.
             </Muted>
           </View>
+          {!!go && (
+            <Pressable onPress={() => go('intro')} accessibilityRole="button"
+              accessibilityLabel="Replay the Aimzo intro">
+              <Card t={t} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, borderColor: t.accent }}>
+                <View style={{ flex: 1, gap: 3 }}>
+                  <Text style={txt(t, 16, '800')}>Replay intro</Text>
+                  <Muted t={t} size={13}>What Aimzo does, feature by feature, in 5 screens.</Muted>
+                </View>
+                <Text style={txt(t, 20, '700', t.accent)}>›</Text>
+              </Card>
+            </Pressable>
+          )}
           {GUIDES.map((item) => (
             <Pressable
               key={item.id}

@@ -78,6 +78,7 @@ export default function Home({ go }: { go: (page: string) => void }) {
           <View>
             <Muted t={t}>{greeting},</Muted>
             <H t={t} size={26}>{profile?.name || 'Friend'}</H>
+            <Muted t={t} size={12}>To-do, timer, block distractions and notes — all in one.</Muted>
           </View>
           <Pressable onPress={() => go('profile')}>
             {profile?.picture
@@ -190,12 +191,12 @@ export default function Home({ go }: { go: (page: string) => void }) {
           </View>
           <View style={[styles.row, { flexWrap: 'wrap', marginTop: 12 }]}>
             {[10, 25, 45, 60, 90].map((m) => (
-              <Chip key={m} t={t} label={`⏱ ${m} min`} active={data.settings.defaultTimer === m}
+              <Chip key={m} t={t} label={`${m} min`} active={data.settings.defaultTimer === m}
                 onPress={() => quickStart(m)} />
             ))}
           </View>
           <View style={[styles.row, { flexWrap: 'wrap', marginTop: 12 }]}>
-            {[['🔒 Lock apps', 'lock'], ['⭐ Level Up', 'levelup'], ['🌙 Night review', 'review'], ['📊 Data', 'data']]
+            {[['Lock apps', 'lock'], ['Level Up', 'levelup'], ['Night review', 'review'], ['Data', 'data']]
               .map(([label, page]) => (
                 <Pressable key={page} onPress={() => go(page)} style={{ flexGrow: 1 }}>
                   <View style={{

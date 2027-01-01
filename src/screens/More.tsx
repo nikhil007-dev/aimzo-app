@@ -293,7 +293,7 @@ export function SettingsScreen() {
       ), 190)}
 
     <FadeIn delay={240}>
-      <Muted t={t} size={12}>Aimzo v1.0.2 · Stay anchored to your why.</Muted>
+      <Muted t={t} size={12}>Aimzo v1.1.0 · Stay anchored to your why.</Muted>
     </FadeIn>
   </>);
 }
